@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcMaster</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --panel: #ffffff;
+    --panel-2: #e0f2e9;
+    --display: #f4f7fb;
+    --accent: #10b981;
+    --accent-2: #059669;
+    --danger: #dc2626;
+    --text: #0f172a;
+    --text-dim: #64748b;
+    --shadow: rgba(15, 23, 42, 0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 20% 15%, #a7f3d0 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, #d1fae5 0%, transparent 40%),
+                var(--bg);
+    color: var(--text);
+    padding: 16px;
+  }
+  .calculator {
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(160deg, var(--panel), #d1fae5);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: 0 25px 60px var(--shadow), 0 0 0 1px rgba(255,255,255,0.6) inset;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.35);
+  }
+  .brand-text h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .brand-text p {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .mode-toggle {
+    display: flex;
+    background: var(--display);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+  }
+  .mode-toggle button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    padding: 8px 0;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .mode-toggle button.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: #ffffff;
+  }
+  .display {
+    background: var(--display);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    text-align: right;
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    min-height: 108px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    overflow: hidden;
+  }
+  #expression {
+    font-size: 15px;
+    color: var(--text-dim);
+    min-height: 20px;
+    word-break: break-all;
+    white-space: pre-wrap;
+    opacity: 0.85;
+  }
+  #result {
+    font-size: 42px;
+    font-weight: 700;
+    word-break: break-all;
+    line-height: 1.1;
+    transition: color 0.15s;
+  }
+  #result.error { color: var(--danger); font-size: 24px; }
+  #result.ang {
+    font-size: 16px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  button.btn {
+    border: none;
+    border-radius: 14px;
+    padding: 15px 6px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--panel-2);
+    box-shadow: 0 4px 0 rgba(15, 23, 42, 0.15);
+    transition: transform 0.06s, box-shadow 0.06s, filter 0.15s;
+    user-select: none;
+  }
+  button.btn:hover { filter: brightness(0.97); }
+  button.btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.15);
+    filter: brightness(0.94);
+  }
+  button.btn.fn { background: #d1fae5; color: #047857; font-size: 15px; }
+  button.btn.op { background: #a7f3d0; color: #065f46; }
+  button.btn.equals {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #ffffff;
+    font-size: 22px;
+  }
+  button.btn.clear { background: #bbf7d0; color: #166534; }
+  button.btn.zero { grid-column: span 2; }
+  .sci-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .sci-grid button.btn { font-size: 15px; padding: 13px 4px; }
+  #angleMode {
+    background: var(--display);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 10px;
+    color: var(--accent-2);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 6px 10px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    text-align: center;
+    width: 100%;
+    transition: background 0.2s;
+  }
+  #angleMode:hover { background: var(--panel-2); }
+  .hidden { display: none !important; }
+  @media (max-width: 420px) {
+    .row { gap: 8px; }
+    .sci-grid { gap: 8px; }
+    #result { font-size: 34px; }
+    button.btn { padding: 13px 4px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="brand">
+      <div class="brand-icon">C</div>
+      <div class="brand-text">
+        <h1>CalcMaster</h1>
+        <p>Scientific Calculator</p>
+      </div>
+    </div>
+    <div class="mode-toggle">
+      <button id="basicBtn" class="active">Basic</button>
+      <button id="sciBtn">Scientific</button>
+    </div>
+
+    <div class="display">
+      <div id="expression">&nbsp;</div>
+      <div id="result">0</div>
+    </div>
+
+    <div id="angleMode" class="hidden">DEG</div>
+
+    <div id="sciGrid" class="sci-grid hidden">
+      <button class="btn fn" data-action="sin">sin</button>
+      <button class="btn fn" data-action="cos">cos</button>
+      <button class="btn fn" data-action="tan">tan</button>
+      <button class="btn fn" data-action="ln">ln</button>
+      <button class="btn fn" data-action="log">log</button>
+      <button class="btn fn" data-action="sqrt">&#8730;</button>
+      <button class="btn fn" data-action="sq">x&#178;</button>
+      <button class="btn fn" data-action="cube">x&#179;</button>
+      <button class="btn fn" data-action="inv">1/x</button>
+      <button class="btn fn" data-action="pow">x&#8319;</button>
+      <button class="btn fn" data-action="fact">n!</button>
+      <button class="btn fn" data-action="pi">&pi;</button>
+      <button class="btn fn" data-action="exp">e&#8319;</button>
+      <button class="btn fn" data-action="ee">e</button>
+      <button class="btn fn" data-action="lparen">(</button>
+      <button class="btn fn" data-action="rparen">)</button>
+    </div>
+
+    <div id="basicRow">
+      <div class="row">
+        <button class="btn clear" data-action="clear">AC</button>
+        <button class="btn clear" data-action="back">&#9003;</button>
+        <button class="btn fn" data-action="percent">%</button>
+        <button class="btn op" data-action="div">&divide;</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-action="7">7</button>
+        <button class="btn" data-action="8">8</button>
+        <button class="btn" data-action="9">9</button>
+        <button class="btn op" data-action="mul">&times;</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-action="4">4</button>
+        <button class="btn" data-action="5">5</button>
+        <button class="btn" data-action="6">6</button>
+        <button class="btn op" data-action="sub">&#8722;</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-action="1">1</button>
+        <button class="btn" data-action="2">2</button>
+        <button class="btn" data-action="3">3</button>
+        <button class="btn op" data-action="add">+</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-action="sign">&plusmn;</button>
+        <button class="btn" data-action="0">0</button>
+        <button class="btn" data-action="dot">.</button>
+        <button class="btn equals" data-action="equals">=</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var expressionEl = document.getElementById("expression");
+  var resultEl = document.getElementById("result");
+  var sciGrid = document.getElementById("sciGrid");
+  var basicRow = document.getElementById("basicRow");
+  var basicBtn = document.getElementById("basicBtn");
+  var sciBtn = document.getElementById("sciBtn");
+  var angleBtn = document.getElementById("angleMode");
+
+  var mode = "basic";
+  var degMode = true;
+  var expression = "";
+  var justEvaluated = false;
+  var lastResult = null;
+
+  function refresh() {
+    expressionEl.textContent = expression || "\u00A0";
+    if (expression === "") {
+      resultEl.textContent = lastResult === null ? "0" : formatNumber(lastResult);
+      resultEl.classList.remove("error");
+    }
+  }
+
+  function formatNumber(n) {
+    if (typeof n === "number" && !isFinite(n)) return "Error";
+    if (Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-9 && n !== 0)) {
+      return n.toExponential(6);
+    }
+    var s = String(parseFloat(n.toPrecision(12)));
+    return s;
+  }
+
+  function toRad(x) {
+    return degMode ? (x * Math.PI) / 180 : x;
+  }
+
+  function factorial(x) {
+    if (x < 0 || x % 1 !== 0 || x > 170) return NaN;
+    var r = 1;
+    for (var i = 2; i <= x; i++) r *= i;
+    return r;
+  }
+
+  function applyUnary(action, value) {
+    var v = Number(value);
+    switch (action) {
+      case "sin": return Math.sin(toRad(v));
+      case "cos": return Math.cos(toRad(v));
+      case "tan": return Math.tan(toRad(v));
+      case "ln": return Math.log(v);
+      case "log": return Math.log10(v);
+      case "sqrt": return Math.sqrt(v);
+      case "sq": return v * v;
+      case "cube": return v * v * v;
+      case "inv": return 1 / v;
+      case "fact": return factorial(v);
+      case "exp": return Math.exp(v);
+      case "neg": return -v;
+      default: return NaN;
+    }
+  }
+
+  function currentOperand() {
+    var m = expression.match(/(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/);
+    return m ? m[0] : null;
+  }
+
+  function replaceOperand(newVal) {
+    var idx = expression.search(/(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/);
+    if (idx === -1) return;
+    expression = expression.slice(0, idx) + newVal;
+  }
+
+  function handleDigit(d) {
+    if (justEvaluated && lastResult !== null) {
+      expression = lastResult.toString();
+      justEvaluated = false;
+    }
+    var op = currentOperand();
+    if (op === "0" && d !== ".") {
+      replaceOperand(d);
+    } else {
+      expression += d;
+    }
+    lastResult = null;
+    refresh();
+  }
+
+  function handleDot() {
+    if (justEvaluated && lastResult !== null) {
+      expression = "0";
+      justEvaluated = false;
+    }
+    var op = currentOperand();
+    if (op === null) {
+      expression += "0.";
+    } else if (op.indexOf(".") === -1) {
+      expression += ".";
+    }
+    lastResult = null;
+    refresh();
+  }
+
+  function handleOperator(opSym) {
+    if (justEvaluated) {
+      expression = formatNumber(lastResult);
+      justEvaluated = false;
+    }
+    if (expression === "") {
+      if (opSym === "-") expression = "-";
+      return;
+    }
+    if (/[+\u00D7\u00F7\u00B7\^\u2212\-]$/.test(expression)) {
+      expression = expression.slice(0, -1);
+    }
+    expression += opSym;
+    lastResult = null;
+    refresh();
+  }
+
+  function tokenize(input) {
+    var tokens = [];
+    var re = /(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[()+\u00D7\u00F7\u00B7\^-]/g;
+    var m;
+    while ((m = re.exec(input)) !== null) {
+      var t = m[0];
+      if (t === "\u00D7" || t === "\u00B7") t = "*";
+      if (t === "\u00F7") t = "/";
+      if (t === "\u2212") t = "-";
+      if (t === "-") {
+        var prev = tokens.length ? tokens[tokens.length - 1] : null;
+        if (prev === null || prev === "(" || prev === "*" || prev === "/" ||
+            prev === "+" || prev === "-" || prev === "^") {
+          tokens.push("0");
+        }
+      }
+      tokens.push(t);
+    }
+    return tokens;
+  }
+
+  function shuntingYard(tokens) {
+    var output = [], ops = [];
+    var prec = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3 };
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      if (/^-?\d/.test(t)) {
+        output.push(t);
+      } else if (t === "(") {
+        ops.push(t);
+      } else if (t === ")") {
+        while (ops.length && ops[ops.length - 1] !== "(") output.push(ops.pop());
+        ops.pop();
+      } else {
+        while (ops.length && ops[ops.length - 1] !== "(" &&
+               (prec[ops[ops.length - 1]] > prec[t] ||
+                (prec[ops[ops.length - 1]] === prec[t] && prec[t] !== 3))) {
+          output.push(ops.pop());
+        }
+        ops.push(t);
+      }
+    }
+    while (ops.length) output.push(ops.pop());
+    return output;
+  }
+
+  function evalTokens(postfix) {
+    var stack = [];
+    for (var i = 0; i < postfix.length; i++) {
+      var t = postfix[i];
+      if (/^-?\d/.test(t)) {
+        stack.push(parseFloat(t));
+      } else {
+        var b = stack.pop(), a = stack.pop();
+        if (typeof a === "undefined" || typeof b === "undefined") {
+          throw new Error("Invalid expression");
+        }
+        switch (t) {
+          case "+": stack.push(a + b); break;
+          case "-": stack.push(a - b); break;
+          case "*": stack.push(a * b); break;
+          case "/":
+            if (b === 0) throw new Error("Division by zero");
+            stack.push(a / b);
+            break;
+          case "^": stack.push(Math.pow(a, b)); break;
+        }
+      }
+    }
+    return stack[stack.length - 1];
+  }
+
+  function evaluate() {
+    var expr = expression;
+    var open = (expr.match(/\(/g) || []).length;
+    var close = (expr.match(/\)/g) || []).length;
+    for (var i = 0; i < open - close; i++) expr += ")";
+
+    if (/[+\u00D7\u00F7\u00B7\^\u2212-]$/.test(expr)) expr = expr.slice(0, -1);
+
+    var tokens = tokenize(expr);
+    if (tokens.length === 0) return;
+
+    try {
+      var val = evalTokens(shuntingYard(tokens));
+      if (typeof val === "number" && !isFinite(val)) throw new Error("Overflow");
+      val = Math.round(val * 1e12) / 1e12;
+      expressionEl.textContent = expr + " =";
+      resultEl.textContent = formatNumber(val);
+      resultEl.classList.remove("error");
+      lastResult = val;
+      expression = "";
+      justEvaluated = true;
+    } catch (e) {
+      resultEl.textContent = "Error";
+      resultEl.classList.add("error");
+      lastResult = null;
+      justEvaluated = false;
+    }
+  }
+
+  function handleUnary(action) {
+    var op = currentOperand();
+    var applyToResult = justEvaluated && lastResult !== null;
+    var value;
+    if (op !== null) {
+      value = op;
+    } else if (applyToResult) {
+      value = lastResult;
+    } else {
+      return;
+    }
+
+    var res = applyUnary(action, value);
+    if (!isFinite(res)) {
+      resultEl.textContent = "Error";
+      resultEl.classList.add("error");
+      return;
+    }
+    var formatted = formatNumber(Math.round(res * 1e12) / 1e12);
+
+    if (op !== null) {
+      replaceOperand(formatted);
+      lastResult = null;
+    } else {
+      resultEl.textContent = formatted;
+      lastResult = res;
+      expression = "";
+      justEvaluated = true;
+    }
+    refresh();
+  }
+
+  function handleConstant(action) {
+    if (justEvaluated) {
+      expression = "";
+      justEvaluated = false;
+    }
+    expression += (action === "pi" ? Math.PI : Math.E);
+    lastResult = null;
+    refresh();
+  }
+
+  function handlePower() {
+    if (justEvaluated) {
+      expression = formatNumber(lastResult);
+      justEvaluated = false;
+    }
+    if (expression === "" || /[+\u00D7\u00F7\u00B7(\-]$/.test(expression)) {
+      expression += "(";
+      refresh();
+      return;
+    }
+    var op = currentOperand();
+    if (op !== null) {
+      expression = expression.slice(0, expression.length - op.length) + "(" + op + "^";
+    }
+    lastResult = null;
+    refresh();
+  }
+
+  function handleParen(p) {
+    if (justEvaluated && p === "(") {
+      expression = formatNumber(lastResult);
+      justEvaluated = false;
+    }
+    if (p === "(" && (expression === "" || /[+\u00D7\u00F7\u00B7(\-]$/.test(expression))) {
+      expression += "(";
+    } else if (p === ")" && (expression.match(/\(/g) || []).length > (expression.match(/\)/g) || []).length) {
+      expression += ")";
+    }
+    lastResult = null;
+    refresh();
+  }
+
+  function handleSign() {
+    var op = currentOperand();
+    if (op !== null) {
+      if (op.charAt(0) === "-") {
+        replaceOperand(op.slice(1));
+      } else {
+        replaceOperand("-" + op);
+      }
+      lastResult = null;
+    } else if (expression === "" && lastResult !== null) {
+      lastResult = -lastResult;
+      resultEl.textContent = formatNumber(lastResult);
+      return;
+    }
+    refresh();
+  }
+
+  function handlePercent() {
+    var op = currentOperand();
+    if (op === null) {
+      if (lastResult !== null) {
+        lastResult = lastResult / 100;
+        resultEl.textContent = formatNumber(lastResult);
+        refresh();
+      }
+      return;
+    }
+    var val = parseFloat(op) / 100;
+    replaceOperand(formatNumber(val));
+    lastResult = null;
+    refresh();
+  }
+
+  function clear() {
+    expression = "";
+    lastResult = null;
+    justEvaluated = false;
+    resultEl.textContent = "0";
+    resultEl.classList.remove("error");
+    refresh();
+  }
+
+  function back() {
+    if (justEvaluated) {
+      clear();
+      return;
+    }
+    if (expression === "") return;
+    expression = expression.slice(0, -1);
+    lastResult = null;
+    refresh();
+  }
+
+  var actions = {
+    clear: clear,
+    back: back,
+    equals: evaluate,
+    digit: handleDigit,
+    dot: handleDot,
+    add: function () { handleOperator("+"); },
+    sub: function () { handleOperator("-"); },
+    mul: function () { handleOperator("\u00D7"); },
+    div: function () { handleOperator("\u00F7"); },
+    sign: handleSign,
+    percent: handlePercent,
+    sin: function () { handleUnary("sin"); },
+    cos: function () { handleUnary("cos"); },
+    tan: function () { handleUnary("tan"); },
+    ln: function () { handleUnary("ln"); },
+    log: function () { handleUnary("log"); },
+    sqrt: function () { handleUnary("sqrt"); },
+    sq: function () { handleUnary("sq"); },
+    cube: function () { handleUnary("cube"); },
+    inv: function () { handleUnary("inv"); },
+    fact: function () { handleUnary("fact"); },
+    exp: function () { handleUnary("exp"); },
+    pi: function () { handleConstant("pi"); },
+    ee: function () { handleConstant("ee"); },
+    pow: handlePower,
+    lparen: function () { handleParen("("); },
+    rparen: function () { handleParen(")"); }
+  };
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var action = btn.getAttribute("data-action");
+    if (actions[action]) actions[action]();
+    else if (/^\d$/.test(action)) actions.digit(action);
+  });
+
+  function toggleMode(m) {
+    mode = m;
+    if (m === "scientific") {
+      sciGrid.classList.remove("hidden");
+      basicRow.classList.add("hidden");
+      angleBtn.classList.remove("hidden");
+      sciBtn.classList.add("active");
+      basicBtn.classList.remove("active");
+    } else {
+      sciGrid.classList.add("hidden");
+      basicRow.classList.remove("hidden");
+      angleBtn.classList.add("hidden");
+      basicBtn.classList.add("active");
+      sciBtn.classList.remove("active");
+    }
+  }
+
+  basicBtn.addEventListener("click", function () { toggleMode("basic"); });
+  sciBtn.addEventListener("click", function () { toggleMode("scientific"); });
+
+  angleBtn.addEventListener("click", function () {
+    degMode = !degMode;
+    angleBtn.textContent = degMode ? "DEG" : "RAD";
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var key = e.key;
+    if (/^\d$/.test(key)) { actions.digit(key); return; }
+    switch (key) {
+      case ".": case ",": actions.dot(); e.preventDefault(); break;
+      case "+": actions.add(); e.preventDefault(); break;
+      case "-": actions.sub(); e.preventDefault(); break;
+      case "*": case "x": actions.mul(); e.preventDefault(); break;
+      case "/": actions.div(); e.preventDefault(); break;
+      case "Enter": case "=": actions.equals(); e.preventDefault(); break;
+      case "Backspace": actions.back(); e.preventDefault(); break;
+      case "Delete": case "Escape": actions.clear(); e.preventDefault(); break;
+      case "(": actions.lparen(); e.preventDefault(); break;
+      case ")": actions.rparen(); e.preventDefault(); break;
+      case "p": case "P": actions.pi(); break;
+    }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
